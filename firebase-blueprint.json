@@ -1,0 +1,306 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Authenticated user account and CRM role metadata",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "staff", "viewer"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "role", "updatedAt"]
+    },
+    "IspClient": {
+      "title": "ISP Subscriber Client",
+      "description": "FTTH / PPPoE broadband subscriber billing record synced to Firestore",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "mobile": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "zone": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "pkg": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "exp": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "bal": {
+          "type": "number"
+        },
+        "st": {
+          "type": "string",
+          "enum": ["Active", "Expired"]
+        },
+        "conn": {
+          "type": "string",
+          "enum": ["Online", "Offline"]
+        },
+        "user": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "name", "zone", "pkg", "exp", "bal", "st", "user", "ownerUid", "updatedAt"]
+    },
+    "BillingTransaction": {
+      "title": "Billing Transaction",
+      "description": "Payment, top-up, renewal, or reseller recharge record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "type": {
+          "type": "string",
+          "maxLength": 50
+        },
+        "who": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "wid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "amount": {
+          "type": "number"
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "date", "type", "who", "wid", "amount", "note", "ownerUid", "createdAt"]
+    },
+    "SupportTicketDoc": {
+      "title": "Support Ticket",
+      "description": "Customer technical support ticket record",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "cl": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "pr": {
+          "type": "string",
+          "enum": ["Low", "Medium", "High"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Progress", "Resolved", "Closed"]
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "reply": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "subject", "cl", "pr", "status", "note", "date", "ownerUid", "updatedAt"]
+    },
+    "ActivityLogDoc": {
+      "title": "Admin Activity Log",
+      "description": "Audit trail event capturing payments, client creations, and ticket resolutions",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "timestamp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "date": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "category": {
+          "type": "string",
+          "enum": ["payment", "client", "ticket", "migration", "mikrotik", "system"]
+        },
+        "action": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "actor": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "targetId": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "targetName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "amount": {
+          "type": "number"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "timestamp", "date", "category", "action", "actor", "details", "ownerUid", "createdAt"]
+    },
+    "PortalSnapshot": {
+      "title": "Portal Sync Metadata",
+      "description": "Live / Demo portal synchronization status summary",
+      "type": "object",
+      "properties": {
+        "portalId": {
+          "type": "string",
+          "enum": ["live", "demo"]
+        },
+        "companyName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "clientsCount": {
+          "type": "number"
+        },
+        "transactionsCount": {
+          "type": "number"
+        },
+        "ticketsCount": {
+          "type": "number"
+        },
+        "activityLogsCount": {
+          "type": "number"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["portalId", "companyName", "clientsCount", "transactionsCount", "ticketsCount", "activityLogsCount", "ownerUid", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Verified user profiles and CRM roles"
+    },
+    "/clients/{clientId}": {
+      "schema": { "$ref": "#/entities/IspClient" },
+      "description": "Synced ISP subscriber records"
+    },
+    "/transactions/{txId}": {
+      "schema": { "$ref": "#/entities/BillingTransaction" },
+      "description": "Immutable financial transaction ledger"
+    },
+    "/tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicketDoc" },
+      "description": "Subscriber support tickets"
+    },
+    "/activity_logs/{logId}": {
+      "schema": { "$ref": "#/entities/ActivityLogDoc" },
+      "description": "System audit history for payments, clients, and tickets"
+    },
+    "/portals/{portalId}": {
+      "schema": { "$ref": "#/entities/PortalSnapshot" },
+      "description": "Live and demo portal sync metadata"
+    }
+  }
+}

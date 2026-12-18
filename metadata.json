@@ -1,0 +1,8 @@
+{
+  "name": "Remix Remix AMENA HOLDINGS (ISP) — CRM \u0026 Self-Care",
+  "description": "Comprehensive Internet Service Provider (ISP) CRM, Customer Self-Care portal, MikroTik bridge, bKash Pay Bill integration, and network management system for Amena Holdings.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

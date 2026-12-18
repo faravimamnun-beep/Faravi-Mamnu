@@ -1,0 +1,255 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Boot-time connectivity verification document (read-only single doc get)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // =====================================================
+    // Global Hardened Helpers
+    // =====================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerified() && request.auth.uid == userId;
+    }
+
+    function isRuntimeAdminEmail() {
+      return isVerified() && request.auth.token.email == 'mamnun253888@gmail.com';
+    }
+
+    function isAdmin() {
+      return isVerified() && (
+        request.auth.token.email == 'mamnun253888@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    // =====================================================
+    // Validation Blueprints
+    // =====================================================
+    function isValidUserProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'displayName', 'role', 'updatedAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'displayName', 'role', 'updatedAt']) &&
+        isValidId(data.uid) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120 &&
+        data.role in ['admin', 'staff', 'viewer'] &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidIspClient(data) {
+      return data.keys().hasAll(['id', 'name', 'zone', 'pkg', 'exp', 'bal', 'st', 'user', 'ownerUid', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'name', 'mobile', 'zone', 'pkg', 'exp', 'bal', 'st', 'conn', 'user', 'ownerUid', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        (!('mobile' in data) || (data.mobile is string && data.mobile.size() <= 32)) &&
+        data.zone is string && data.zone.size() >= 1 && data.zone.size() <= 80 &&
+        data.pkg is string && data.pkg.size() >= 1 && data.pkg.size() <= 60 &&
+        data.exp is string && data.exp.size() >= 4 && data.exp.size() <= 20 &&
+        data.bal is number &&
+        data.st in ['Active', 'Expired'] &&
+        (!('conn' in data) || data.conn in ['Online', 'Offline']) &&
+        data.user is string && data.user.size() >= 1 && data.user.size() <= 64 &&
+        isValidId(data.ownerUid) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll(['id', 'date', 'type', 'who', 'wid', 'amount', 'note', 'ownerUid', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'date', 'type', 'who', 'wid', 'amount', 'note', 'ownerUid', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+        data.type is string && data.type.size() >= 1 && data.type.size() <= 50 &&
+        data.who is string && data.who.size() >= 1 && data.who.size() <= 120 &&
+        data.wid is string && data.wid.size() >= 1 && data.wid.size() <= 64 &&
+        data.amount is number &&
+        data.note is string && data.note.size() <= 300 &&
+        isValidId(data.ownerUid) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll(['id', 'subject', 'cl', 'pr', 'status', 'note', 'date', 'ownerUid', 'updatedAt']) &&
+        data.keys().hasOnly(['id', 'subject', 'cl', 'pr', 'status', 'note', 'reply', 'date', 'ownerUid', 'updatedAt']) &&
+        isValidId(data.id) &&
+        data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 200 &&
+        data.cl is string && data.cl.size() >= 1 && data.cl.size() <= 64 &&
+        data.pr in ['Low', 'Medium', 'High'] &&
+        data.status in ['Open', 'In Progress', 'Resolved', 'Closed'] &&
+        data.note is string && data.note.size() <= 1000 &&
+        (!('reply' in data) || (data.reply is string && data.reply.size() <= 1000)) &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+        isValidId(data.ownerUid) &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidActivityLog(data) {
+      return data.keys().hasAll(['id', 'timestamp', 'date', 'category', 'action', 'actor', 'details', 'ownerUid', 'createdAt']) &&
+        data.keys().hasOnly(['id', 'timestamp', 'date', 'category', 'action', 'actor', 'targetId', 'targetName', 'details', 'amount', 'ownerUid', 'createdAt']) &&
+        isValidId(data.id) &&
+        data.timestamp is string && data.timestamp.size() >= 4 && data.timestamp.size() <= 40 &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+        data.category in ['payment', 'client', 'ticket', 'migration', 'mikrotik', 'system'] &&
+        data.action is string && data.action.size() >= 1 && data.action.size() <= 80 &&
+        data.actor is string && data.actor.size() >= 1 && data.actor.size() <= 80 &&
+        (!('targetId' in data) || (data.targetId is string && data.targetId.size() <= 64)) &&
+        (!('targetName' in data) || (data.targetName is string && data.targetName.size() <= 120)) &&
+        data.details is string && data.details.size() <= 500 &&
+        (!('amount' in data) || data.amount is number) &&
+        isValidId(data.ownerUid) &&
+        data.createdAt == request.time;
+    }
+
+    function isValidPortalSnapshot(data) {
+      return data.keys().hasAll(['portalId', 'companyName', 'clientsCount', 'transactionsCount', 'ticketsCount', 'activityLogsCount', 'ownerUid', 'updatedAt']) &&
+        data.keys().hasOnly(['portalId', 'companyName', 'clientsCount', 'transactionsCount', 'ticketsCount', 'activityLogsCount', 'ownerUid', 'updatedAt']) &&
+        data.portalId in ['live', 'demo'] &&
+        data.companyName is string && data.companyName.size() >= 1 && data.companyName.size() <= 120 &&
+        data.clientsCount is number && data.clientsCount >= 0 &&
+        data.transactionsCount is number && data.transactionsCount >= 0 &&
+        data.ticketsCount is number && data.ticketsCount >= 0 &&
+        data.activityLogsCount is number && data.activityLogsCount >= 0 &&
+        isValidId(data.ownerUid) &&
+        data.updatedAt == request.time;
+    }
+
+    // =====================================================
+    // Collection Rules
+    // =====================================================
+
+    // Admins role marker collection (read own marker or runtime admin only, no client write)
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isRuntimeAdminEmail());
+      allow list, write: if false;
+    }
+
+    // User Profiles (PII isolated to owner or admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isVerified() && (existing().uid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == request.auth.uid &&
+        (incoming().role == 'viewer' || isAdmin());
+      allow update: if isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().uid == existing().uid &&
+        (
+          isAdmin() ||
+          (isOwner(userId) && incoming().role == existing().role && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt']))
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // ISP Subscriber Clients
+    match /clients/{clientId} {
+      allow get: if isValidId(clientId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(clientId) &&
+        isVerified() &&
+        isValidIspClient(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isValidId(clientId) &&
+        isVerified() &&
+        isValidIspClient(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'mobile', 'zone', 'pkg', 'exp', 'bal', 'st', 'conn', 'user', 'updatedAt']))
+        );
+      allow delete: if isValidId(clientId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+    }
+
+    // Billing Transactions (append-only ledger)
+    match /transactions/{txId} {
+      allow get: if isValidId(txId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(txId) &&
+        isVerified() &&
+        isValidTransaction(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update, delete: if isValidId(txId) && isAdmin();
+    }
+
+    // Support Tickets
+    match /tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(ticketId) &&
+        isVerified() &&
+        isValidSupportTicket(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isValidId(ticketId) &&
+        isVerified() &&
+        isValidSupportTicket(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid &&
+           existing().status != 'Closed' &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'reply', 'pr', 'note', 'updatedAt']))
+        );
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+
+    // Activity Audit Logs (append-only)
+    match /activity_logs/{logId} {
+      allow get: if isValidId(logId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(logId) &&
+        isVerified() &&
+        isValidActivityLog(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if false;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // Portal Metadata Snapshots
+    match /portals/{portalId} {
+      allow get: if isValidId(portalId) && (isAdmin() || (isVerified() && existing().ownerUid == request.auth.uid));
+      allow list: if isVerified() && (existing().ownerUid == request.auth.uid || isRuntimeAdminEmail());
+      allow create: if isValidId(portalId) &&
+        isVerified() &&
+        isValidPortalSnapshot(incoming()) &&
+        incoming().ownerUid == request.auth.uid;
+      allow update: if isValidId(portalId) &&
+        isVerified() &&
+        isValidPortalSnapshot(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        (
+          isAdmin() ||
+          (existing().ownerUid == request.auth.uid &&
+           incoming().diff(existing()).affectedKeys().hasOnly(['companyName', 'clientsCount', 'transactionsCount', 'ticketsCount', 'activityLogsCount', 'updatedAt']))
+        );
+      allow delete: if isValidId(portalId) && isAdmin();
+    }
+  }
+}

@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f4f7fa;
+  --cd: #ffffff;
+  --tx: #142030;
+  --mu: #64748b;
+  --ln: #e2e8f0;
+  --bn: #1f7ab5;
+  --bt: #edf2f7;
+  --pr: #3b82f6;
+  --g: #dcfce7;
+  --gtx: #15803d;
+  --r: #fee2e2;
+  --rtx: #b91c1c;
+  --y: #fef3c7;
+  --ytx: #b45309;
+  --k0: #dbeafe;
+  --k1: #d9f5df;
+  --k2: #cffafe;
+  --k3: #fee2e2;
+  --k4: #ede9fe;
+  --k5: #fef3c7;
+}
+
+[data-theme='dark'] {
+  --bg: #0f1722;
+  --cd: #172130;
+  --tx: #e6edf5;
+  --mu: #8fa3bd;
+  --ln: #243347;
+  --bn: #1d6fa5;
+  --bt: #1d2a3d;
+  --pr: #3b82f6;
+  --g: #133122;
+  --gtx: #4ade80;
+  --r: #3a1a22;
+  --rtx: #f87171;
+  --y: #352916;
+  --ytx: #fbbf24;
+  --k0: #162436;
+  --k1: #132b24;
+  --k2: #122936;
+  --k3: #2f1b24;
+  --k4: #211f38;
+  --k5: #2d2518;
+}
+
+body {
+  background-color: var(--bg);
+  color: var(--tx);
+  font-family: "Plus Jakarta Sans", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  min-height: 100vh;
+}
+
+.font-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--mu);
+  border-radius: 9999px;
+  opacity: 0.4;
+}
+
+@media print {
+  header, nav, .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+}
